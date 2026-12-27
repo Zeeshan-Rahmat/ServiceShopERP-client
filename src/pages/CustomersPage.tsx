@@ -4,6 +4,7 @@ import { Button, Card, ErrorAlert } from "../components/ui";
 import { apiFetch, ApiError } from "../lib/api";
 import type { Customer, CustomersResponse } from "../types/customer";
 import { formatCnic } from "../utils/cnic";
+import { formatPhone } from "../utils/phone";
 
 const PAGE_LIMIT = 20;
 
@@ -155,7 +156,7 @@ export function CustomersPage() {
                         {formatCnic(c.cnic)}
                       </td>
                       <td className="px-4 py-3 tabular-nums text-ink-muted">
-                        {c.phone}
+                        {formatPhone(c.phone)}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button
@@ -188,7 +189,7 @@ export function CustomersPage() {
                       {formatCnic(c.cnic)}
                     </p>
                     <p className="tabular-nums text-xs text-ink-muted">
-                      {c.phone}
+                      {formatPhone(c.phone)}
                     </p>
                   </div>
                   <Button
