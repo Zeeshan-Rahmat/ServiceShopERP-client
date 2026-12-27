@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { Badge, Button, ThemeToggle } from "../ui";
+import { ThemeToggle } from "../ui";
 import { NAV_ITEMS, type PageKey } from "./navItems";
+import { UserMenu } from "./UserMenu";
 
 interface AppShellProps {
   activePage: PageKey;
@@ -10,7 +11,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
-  const { user, isOwner, logout } = useAuth();
+  const { isOwner } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleItems = NAV_ITEMS.filter((item) => !item.ownerOnly || isOwner);
@@ -41,7 +42,7 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
               onClick={() => handleSelect(item.key)}
               className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-brand-50 text-brand-700"
+                  ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-blue-300"
                   : "text-ink-muted hover:bg-canvas hover:text-ink"
               }`}
             >
@@ -52,24 +53,7 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
       </nav>
 
       <div className="border-t border-border p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-ink">
-              {user?.name}
-            </p>
-            <p className="truncate text-xs text-ink-muted">{user?.email}</p>
-          </div>
-          <Badge variant={isOwner ? "received" : "neutral"}>{user?.role}</Badge>
-        </div>
         <ThemeToggle />
-        <Button
-          variant="secondary"
-          size="sm"
-          className="w-full"
-          onClick={() => void logout()}
-        >
-          Log out
-        </Button>
       </div>
     </div>
   );
@@ -97,8 +81,8 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -119,8 +103,12 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
                 />
               </svg>
             </button>
-            <h1 className="text-lg font-semibold text-ink">{currentTitle}</h1>
+            <h1 className="truncate text-lg font-semibold text-ink">
+              {currentTitle}
+            </h1>
           </div>
+
+          <UserMenu onNavigate={onNavigate} />
         </header>
 
         <main className="flex-1 p-4 sm:p-6">{children}</main>
