@@ -1,20 +1,44 @@
+import { useState } from "react";
+import { AppShell } from "./components/layout/AppShell";
+import { NAV_ITEMS, type PageKey } from "./components/layout/navItems";
+import { Card } from "./components/ui";
+import { useAuth } from "./context/AuthContext";
+import { LoginPage } from "./pages/LoginPage";
+
 export default function App() {
-  return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
-      <div className="bg-surface border border-border rounded-xl p-6 shadow-sm max-w-sm w-full">
-        <h1 className="text-xl font-semibold text-ink">Service Shop ERP</h1>
-        <p className="text-sm text-ink-muted mt-1">
-          Tailwind CSS v4 theme is active.
-        </p>
-        <div className="flex gap-2 mt-4">
-          <span className="px-2 py-0.5 rounded text-xs font-medium bg-brand-50 text-brand-700">
-            Ready
-          </span>
-          <span className="px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-status-paid">
-            Connected
-          </span>
-        </div>
+  const { user, isOwner, loading } = useAuth();
+  const [activePage, setActivePage] = useState<PageKey>("dashboard");
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-ink-muted">
+        Checking session...
       </div>
-    </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  const currentLabel =
+    NAV_ITEMS.find((item) => item.key === activePage)?.label ?? "Dashboard";
+
+  const blocked =
+    !isOwner && (activePage === "reports" || activePage === "employees");
+
+  return (
+    <AppShell activePage={activePage} onNavigate={setActivePage}>
+      <Card>
+        <h2 className="text-base font-semibold text-ink">
+          {blocked ? "Access restricted" : currentLabel}
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          {blocked
+            ? "Only the owner can view this module."
+            : "Module UI coming next."}
+        </p>
+      </Card>
+    </AppShell>
   );
 }
