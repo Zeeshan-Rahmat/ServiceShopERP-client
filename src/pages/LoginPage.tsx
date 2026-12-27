@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Button, Card, Input } from "../components/ui";
+import { Button, Card, ErrorAlert, Input } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
 
@@ -64,12 +64,7 @@ export function LoginPage() {
             />
 
             {error && (
-              <div
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-              >
-                {error}
-              </div>
+              <ErrorAlert message={error} onDismiss={() => setError(null)} />
             )}
 
             <Button type="submit" loading={submitting} className="w-full">

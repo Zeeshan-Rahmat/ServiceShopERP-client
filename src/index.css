@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Brand */
   --color-brand-50: #eff6ff;
@@ -8,14 +10,14 @@
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
 
-  /* Surfaces & borders */
-  --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-border: #e2e8f0;
-
-  /* Text */
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
+  /* Semantic tokens mapped to CSS vars below for dark mode */
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 
   /* Service Register payment statuses */
   --color-status-unpaid: #dc2626;
@@ -23,8 +25,31 @@
   --color-status-received: #2563eb;
   --color-status-paid: #16a34a;
 
-  /* Typography */
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+}
+
+.dark {
+  --canvas: #0d1214;
+  --surface: #171f23;
+  --border: #2a373d;
+  --ink: #eef4f3;
+  --ink-muted: #8ea0a6;
+  --danger: #f87171;
+  --danger-soft: #45161a;
+  --color-status-unpaid: #f87171;
+  --color-status-pending: #fbbf24;
+  --color-status-received: #60a5fa;
+  --color-status-paid: #34d399;
 }
 
 @layer base {
@@ -35,14 +60,29 @@
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
 }
 
-/* Keeps PKR rupee columns aligned in tables */
+/* Keep browser-autofilled inputs matching light/dark surface */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  caret-color: var(--ink);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

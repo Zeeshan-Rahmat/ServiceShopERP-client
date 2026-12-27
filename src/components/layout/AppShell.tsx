@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { Badge, Button } from "../ui";
+import { Badge, Button, ThemeToggle } from "../ui";
 import { NAV_ITEMS, type PageKey } from "./navItems";
 
 interface AppShellProps {
@@ -61,6 +61,7 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
           </div>
           <Badge variant={isOwner ? "received" : "neutral"}>{user?.role}</Badge>
         </div>
+        <ThemeToggle />
         <Button
           variant="secondary"
           size="sm"
