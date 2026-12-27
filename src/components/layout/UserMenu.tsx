@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { PATHS } from "../../constants/paths";
 import { useAuth } from "../../context/AuthContext";
 import { Badge, Button } from "../ui";
-import type { PageKey } from "./navItems";
-
-interface UserMenuProps {
-  onNavigate?: (page: PageKey) => void;
-}
 
 function RoleAvatar({
   isOwner,
@@ -27,7 +24,6 @@ function RoleAvatar({
       aria-hidden="true"
     >
       {isOwner ? (
-        /* Shield-check icon for Owner */
         <svg
           className={iconSize}
           viewBox="0 0 24 24"
@@ -41,7 +37,6 @@ function RoleAvatar({
           <path d="m9 12 2 2 4-4" />
         </svg>
       ) : (
-        /* User icon for Employee */
         <svg
           className={iconSize}
           viewBox="0 0 24 24"
@@ -59,8 +54,9 @@ function RoleAvatar({
   );
 }
 
-export function UserMenu({ onNavigate }: UserMenuProps) {
+export function UserMenu() {
   const { user, isOwner, logout } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -94,13 +90,12 @@ export function UserMenu({ onNavigate }: UserMenuProps) {
   });
 
   const handleGoEmployees = () => {
-    onNavigate?.("employees");
+    navigate(PATHS.employees);
     setOpen(false);
   };
 
   return (
     <div ref={menuRef} className="relative shrink-0">
-      {/* Trigger: avatar only on mobile, compact card on desktop */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -139,13 +134,11 @@ export function UserMenu({ onNavigate }: UserMenuProps) {
         </svg>
       </button>
 
-      {/* Dropdown card */}
       {open && (
         <div
           role="menu"
           className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
         >
-          {/* Identity header */}
           <div className="flex items-center gap-3 border-b border-border p-4">
             <RoleAvatar isOwner={isOwner} size="lg" />
             <div className="min-w-0 flex-1">
@@ -163,7 +156,6 @@ export function UserMenu({ onNavigate }: UserMenuProps) {
             </div>
           </div>
 
-          {/* Account details */}
           <div className="space-y-2 border-b border-border bg-canvas/60 px-4 py-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-ink-muted">Status</span>
@@ -177,9 +169,8 @@ export function UserMenu({ onNavigate }: UserMenuProps) {
             </div>
           </div>
 
-          {/* Actions */}
           <div className="space-y-1 p-2">
-            {isOwner && onNavigate && (
+            {isOwner && (
               <button
                 type="button"
                 role="menuitem"

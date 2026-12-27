@@ -1,27 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeToggle } from "../ui";
-import { NAV_ITEMS, type PageKey } from "./navItems";
+import { NAV_ITEMS } from "./navItems";
 import { UserMenu } from "./UserMenu";
 
-interface AppShellProps {
-  activePage: PageKey;
-  onNavigate: (page: PageKey) => void;
-  children: ReactNode;
-}
-
-export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
+export function AppShell() {
   const { isOwner } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
 
   const visibleItems = NAV_ITEMS.filter((item) => !item.ownerOnly || isOwner);
   const currentTitle =
-    NAV_ITEMS.find((item) => item.key === activePage)?.label ?? "Dashboard";
-
-  const handleSelect = (key: PageKey) => {
-    onNavigate(key);
-    setMobileOpen(false);
-  };
+    NAV_ITEMS.find((item) => item.path === pathname)?.label ?? "Dashboard";
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -33,23 +24,22 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
-        {visibleItems.map((item) => {
-          const isActive = item.key === activePage;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => handleSelect(item.key)}
-              className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+        {visibleItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              `flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-blue-300"
                   : "text-ink-muted hover:bg-canvas hover:text-ink"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+              }`
+            }
+          >
+            {item.label}
+          </NavLink>
+        ))}
       </nav>
 
       <div className="border-t border-border p-4">
@@ -82,7 +72,7 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -108,10 +98,12 @@ export function AppShell({ activePage, onNavigate, children }: AppShellProps) {
             </h1>
           </div>
 
-          <UserMenu onNavigate={onNavigate} />
+          <UserMenu />
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

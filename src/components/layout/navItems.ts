@@ -1,28 +1,19 @@
-export type PageKey =
-  | "dashboard"
-  | "customers"
-  | "service-types"
-  | "applications"
-  | "loans"
-  | "ledger"
-  | "accounts"
-  | "reports"
-  | "employees";
+import { PATHS } from "../../constants/paths";
 
 export interface NavItem {
-  key: PageKey;
+  path: string;
   label: string;
   ownerOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { key: "dashboard", label: "Dashboard" },
-  { key: "customers", label: "Customers" },
-  { key: "service-types", label: "Service Types" },
-  { key: "applications", label: "Service Register" },
-  { key: "loans", label: "Loan Register" },
-  { key: "ledger", label: "Income & Expenses" },
-  { key: "accounts", label: "Accounts & Handover" },
-  { key: "reports", label: "Reports", ownerOnly: true },
-  { key: "employees", label: "Employees", ownerOnly: true },
+  { path: PATHS.dashboard, label: "Dashboard" },
+  { path: PATHS.customers, label: "Customers" },
+  { path: PATHS.serviceTypes, label: "Service Types" },
+  { path: PATHS.applications, label: "Service Register" },
+  { path: PATHS.loans, label: "Loan Register" },
+  { path: PATHS.ledger, label: "Income & Expenses" },
+  { path: PATHS.accounts, label: "Accounts & Handover" },
+  { path: PATHS.reports, label: "Reports", ownerOnly: true },
+  { path: PATHS.employees, label: "Employees", ownerOnly: true },
 ];
