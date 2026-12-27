@@ -8,6 +8,7 @@ import { LoginPage } from "../pages/LoginPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ServiceTypesPage } from "../pages/ServiceTypesPage";
 import { ApplicationsPage } from "../pages/ApplicationsPage";
+import { LoansPage } from "../pages/LoansPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -51,10 +52,7 @@ export function AppRouter() {
           <Route path={PATHS.customers} element={<CustomersPage />} />
           <Route path={PATHS.serviceTypes} element={<ServiceTypesPage />} />
           <Route path={PATHS.applications} element={<ApplicationsPage />} />
-          <Route
-            path={PATHS.loans}
-            element={<ComingSoon title="Loan Register" />}
-          />
+          <Route path={PATHS.loans} element={<LoansPage />} />
           <Route
             path={PATHS.ledger}
             element={<ComingSoon title="Income & Expenses" />}
