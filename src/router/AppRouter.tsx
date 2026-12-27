@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { CustomersPage } from "../pages/CustomersPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ProtectedRoute } from "./ProtectedRoute";
+import { ServiceTypesPage } from "../pages/ServiceTypesPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -47,10 +48,7 @@ export function AppRouter() {
             element={<ComingSoon title="Dashboard" />}
           />
           <Route path={PATHS.customers} element={<CustomersPage />} />
-          <Route
-            path={PATHS.serviceTypes}
-            element={<ComingSoon title="Service Types" />}
-          />
+          <Route path={PATHS.serviceTypes} element={<ServiceTypesPage />} />
           <Route
             path={PATHS.applications}
             element={<ComingSoon title="Service Register" />}
