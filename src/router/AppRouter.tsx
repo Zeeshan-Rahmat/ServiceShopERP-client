@@ -11,6 +11,7 @@ import { ApplicationsPage } from "../pages/ApplicationsPage";
 import { LoansPage } from "../pages/LoansPage";
 import { LedgerPage } from "../pages/LedgerPage";
 import { AccountsPage } from "../pages/AccountsPage";
+import { EmployeesPage } from "../pages/EmployeesPage";
 
 function ComingSoon({ title }: { title: string }) {
   return (
@@ -71,7 +72,7 @@ export function AppRouter() {
             path={PATHS.employees}
             element={
               <ProtectedRoute ownerOnly>
-                <ComingSoon title="Employees" />
+                <EmployeesPage />
               </ProtectedRoute>
             }
           />
