@@ -13,6 +13,7 @@ import { AccountsPage } from "../pages/AccountsPage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 import { ReportsPage } from "../pages/ReportsPage";
 import { DashboardPage } from "../pages/DashboardPage";
+import { HandoversPage } from "../pages/HandoversPage";
 
 function PublicOnlyLogin() {
   const { user, loading } = useAuth();
@@ -47,6 +48,7 @@ export function AppRouter() {
           <Route path={PATHS.loans} element={<LoansPage />} />
           <Route path={PATHS.ledger} element={<LedgerPage />} />
           <Route path={PATHS.accounts} element={<AccountsPage />} />
+          <Route path={PATHS.handovers} element={<HandoversPage />} />
 
           {/* Owner-only routes */}
           <Route

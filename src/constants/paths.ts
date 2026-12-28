@@ -9,4 +9,5 @@ export const PATHS = {
   accounts: "/accounts",
   reports: "/reports",
   employees: "/employees",
+  handovers: "/handovers",
 } as const;

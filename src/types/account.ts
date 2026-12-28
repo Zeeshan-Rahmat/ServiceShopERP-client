@@ -58,3 +58,42 @@ export interface AccountTransactionsResponse {
   pages: number;
   transactions: AccountTransaction[];
 }
+
+// Balance History Types
+
+export interface BalanceHistoryRow {
+  accountId: string;
+  name: string;
+  type: AccountType;
+  currentBalancePaisa: number;
+  balances: Record<string, number | null>;
+  diffFromPrevPaisa: number | null;
+}
+
+export interface BalanceHistoryResponse {
+  success: boolean;
+  dateKeys: string[];
+  totalsByDate: Record<string, number>;
+  rows: BalanceHistoryRow[];
+}
+
+export interface PopulatedAccountRef {
+  _id: string;
+  name: string;
+  type: AccountType;
+}
+
+export interface HandoverTransaction extends Omit<
+  AccountTransaction,
+  "account"
+> {
+  account: PopulatedAccountRef;
+}
+
+export interface AllAccountTransactionsResponse {
+  success: boolean;
+  total: number;
+  page: number;
+  pages: number;
+  transactions: HandoverTransaction[];
+}

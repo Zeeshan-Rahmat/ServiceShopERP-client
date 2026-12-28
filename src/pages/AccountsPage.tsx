@@ -1,331 +1,314 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { CreateAccountModal } from "../components/accounts/CreateAccountModal";
-import { CreateTransactionModal } from "../components/accounts/CreateTransactionModal";
-import { MarkPaidModal } from "../components/accounts/MarkPaidModal";
+import { UpdateDailyBalanceModal } from "../components/accounts/UpdateDailyBalanceModal";
 import { Badge, Button, Card, ErrorAlert } from "../components/ui";
+import { PATHS } from "../constants/paths";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch, ApiError } from "../lib/api";
 import type {
   Account,
   AccountsResponse,
-  AccountTransaction,
-  AccountTransactionStatus,
-  AccountTransactionsResponse,
+  AccountType,
+  BalanceHistoryResponse,
 } from "../types/account";
-import { formatCnic } from "../utils/cnic";
 import { formatPkr } from "../utils/money";
 
-const STATUS_FILTERS: {
-  value: "" | AccountTransactionStatus;
-  label: string;
-}[] = [
-  { value: "", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "paid_to_customer", label: "Paid to Customer" },
-];
+const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  cash: "Cash",
+  wallet: "Wallet",
+  service_account: "Service Account",
+  bank: "Bank",
+  other: "Other",
+};
 
-const formatDateTime = (iso: string): string =>
-  new Date(iso).toLocaleString("en-PK", {
+const formatDateHeader = (dateKey: string): string => {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  const isSameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  const short = date.toLocaleDateString("en-PK", {
     day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
   });
+  if (isSameDay(date, today)) return `Today (${short})`;
+  if (isSameDay(date, yesterday)) return `Yesterday (${short})`;
+  return short;
+};
 
 export function AccountsPage() {
   const { isOwner } = useAuth();
-
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [totalBalancePaisa, setTotalBalancePaisa] = useState(0);
-  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
+  const [history, setHistory] = useState<BalanceHistoryResponse | null>(null);
+  const [days, setDays] = useState(7);
 
-  const [transactions, setTransactions] = useState<AccountTransaction[]>([]);
-  const [statusFilter, setStatusFilter] = useState<
-    "" | AccountTransactionStatus
-  >("");
-
-  const [loadingAccounts, setLoadingAccounts] = useState(true);
-  const [loadingTx, setLoadingTx] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [createAccountOpen, setCreateAccountOpen] = useState(false);
-  const [createTxOpen, setCreateTxOpen] = useState(false);
-  const [payingTx, setPayingTx] = useState<AccountTransaction | null>(null);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [balanceAccount, setBalanceAccount] = useState<Account | null>(null);
 
-  const fetchAccounts = useCallback(async () => {
-    setLoadingAccounts(true);
+  const fetchData = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<AccountsResponse>("/api/accounts");
-      setAccounts(res.accounts);
-      setTotalBalancePaisa(res.totalBalancePaisa);
-      setSelectedAccountId((prev) =>
-        prev && res.accounts.some((a) => a._id === prev)
-          ? prev
-          : (res.accounts[0]?._id ?? ""),
-      );
+      const [accRes, histRes] = await Promise.all([
+        apiFetch<AccountsResponse>("/api/accounts"),
+        apiFetch<BalanceHistoryResponse>(
+          `/api/accounts/balance-history?days=${days}`,
+        ),
+      ]);
+      setAccounts(accRes.accounts);
+      setTotalBalancePaisa(accRes.totalBalancePaisa);
+      setHistory(histRes);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Failed to load accounts.",
+        err instanceof ApiError
+          ? err.message
+          : "Failed to load accounts and balance history.",
       );
     } finally {
-      setLoadingAccounts(false);
+      setLoading(false);
     }
-  }, []);
-
-  const fetchTransactions = useCallback(async () => {
-    if (!selectedAccountId) {
-      setTransactions([]);
-      return;
-    }
-    setLoadingTx(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (statusFilter) params.set("status", statusFilter);
-      const query = params.toString() ? `?${params.toString()}` : "";
-
-      const res = await apiFetch<AccountTransactionsResponse>(
-        `/api/accounts/${selectedAccountId}/transactions${query}`,
-      );
-      setTransactions(res.transactions);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to load transactions.",
-      );
-    } finally {
-      setLoadingTx(false);
-    }
-  }, [selectedAccountId, statusFilter]);
+  }, [days]);
 
   useEffect(() => {
-    void fetchAccounts();
-  }, [fetchAccounts]);
-
-  useEffect(() => {
-    void fetchTransactions();
-  }, [fetchTransactions]);
-
-  const selectedAccount =
-    accounts.find((a) => a._id === selectedAccountId) ?? null;
+    void fetchData();
+  }, [fetchData]);
 
   return (
-    <div className="space-y-5">
-      {/* Top bar */}
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Card className="px-4 py-3 sm:min-w-64">
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-            Total Recorded Balance
+        <div>
+          <h1 className="text-xl font-semibold text-ink">Accounts</h1>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            Manual balances and day-by-day reconciliation history. Total:{" "}
+            <span className="font-semibold tabular-nums text-ink">
+              {formatPkr(totalBalancePaisa)}
+            </span>
           </p>
-          <p className="mt-0.5 tabular-nums text-2xl font-semibold text-ink">
-            {formatPkr(totalBalancePaisa)}
-          </p>
-        </Card>
+        </div>
 
-        {isOwner && (
-          <Button onClick={() => setCreateAccountOpen(true)}>
-            + Add Account
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Link to={PATHS.handovers}>
+            <Button variant="secondary">Open Handovers</Button>
+          </Link>
+          {isOwner && (
+            <Button
+              onClick={() => {
+                setEditingAccount(null);
+                setAccountModalOpen(true);
+              }}
+            >
+              + Add Account
+            </Button>
+          )}
+        </div>
       </div>
 
       <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
-      {/* Accounts grid */}
-      {loadingAccounts ? (
-        <Card className="text-center text-sm text-ink-muted">
-          Loading accounts...
+      {/* Account cards */}
+      {loading && accounts.length === 0 ? (
+        <Card>
+          <p className="py-6 text-center text-sm text-ink-muted">
+            Loading accounts...
+          </p>
         </Card>
       ) : accounts.length === 0 ? (
-        <Card className="text-center">
-          <p className="text-sm font-medium text-ink">No accounts configured</p>
-          <p className="mt-1 text-xs text-ink-muted">
-            {isOwner
-              ? "Add Cash, Easypaisa, JazzCash, or Bank accounts."
-              : "Ask the owner to add shop accounts."}
+        <Card>
+          <p className="py-6 text-center text-sm text-ink-muted">
+            No active accounts yet.
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {accounts.map((acc) => {
-            const selected = acc._id === selectedAccountId;
-            return (
-              <button
-                key={acc._id}
-                type="button"
-                onClick={() => setSelectedAccountId(acc._id)}
-                className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
-                  selected
-                    ? "border-brand-500 bg-brand-50/50 dark:bg-brand-500/10"
-                    : "border-border bg-surface hover:bg-canvas"
-                }`}
-              >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {accounts.map((acc) => (
+            <Card key={acc._id} className="flex flex-col justify-between gap-4">
+              <div>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {acc.name}
-                  </p>
-                  <Badge variant={selected ? "received" : "neutral"}>
-                    {acc.type.replace("_", " ")}
+                  <div className="min-w-0">
+                    <h2 className="truncate font-semibold text-ink">
+                      {acc.name}
+                    </h2>
+                    {acc.accountNumber && (
+                      <p className="truncate text-xs tabular-nums text-ink-muted">
+                        {acc.accountNumber}
+                      </p>
+                    )}
+                  </div>
+                  <Badge variant="neutral">
+                    {ACCOUNT_TYPE_LABELS[acc.type]}
                   </Badge>
                 </div>
-                <p className="mt-2 tabular-nums text-lg font-semibold text-ink">
+
+                <p className="mt-3 text-2xl font-semibold tabular-nums text-ink">
                   {formatPkr(acc.currentBalancePaisa)}
                 </p>
-                {acc.accountNumber && (
-                  <p className="mt-0.5 truncate tabular-nums text-xs text-ink-muted">
-                    {acc.accountNumber}
-                  </p>
+                {acc.notes && (
+                  <p className="mt-1 text-xs text-ink-muted">{acc.notes}</p>
                 )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+              </div>
 
-      {/* Selected account's handover transactions */}
-      {selectedAccount && (
-        <div className="space-y-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-ink">
-                Sender-to-Customer Handover — {selectedAccount.name}
-              </h2>
-              <p className="text-xs text-ink-muted">
-                Track incoming funds held for customers until cash is handed
-                over.
-              </p>
-            </div>
-            <Button onClick={() => setCreateTxOpen(true)}>
-              + Record Incoming
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {STATUS_FILTERS.map((f) => {
-              const active = statusFilter === f.value;
-              return (
-                <button
-                  key={f.label}
-                  type="button"
-                  onClick={() => setStatusFilter(f.value)}
-                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-brand-600 text-white"
-                      : "border border-border bg-surface text-ink-muted hover:text-ink"
-                  }`}
+              <div className="flex gap-2 border-t border-border pt-3">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => setBalanceAccount(acc)}
                 >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <Card className="overflow-hidden p-0">
-            {loadingTx ? (
-              <div className="p-8 text-center text-sm text-ink-muted">
-                Loading transactions...
+                  Update Balance
+                </Button>
+                {isOwner && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setEditingAccount(acc);
+                      setAccountModalOpen(true);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                )}
               </div>
-            ) : transactions.length === 0 ? (
-              <div className="p-8 text-center text-sm text-ink-muted">
-                No handover transactions found for this account.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-canvas text-xs font-medium uppercase tracking-wide text-ink-muted">
-                    <tr>
-                      <th className="px-4 py-3">Sender</th>
-                      <th className="px-4 py-3">Received</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Handed To</th>
-                      <th className="px-4 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {transactions.map((tx) => (
-                      <tr key={tx._id} className="hover:bg-canvas/60">
-                        <td className="px-4 py-3">
-                          <p className="font-medium text-ink">
-                            {tx.senderName}
-                          </p>
-                          <p className="tabular-nums text-xs text-ink-muted">
-                            {tx.senderAccountNumber}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">
-                          {formatDateTime(tx.receivedAt)}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums font-medium text-ink whitespace-nowrap">
-                          {formatPkr(tx.amountPaisa)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge
-                            variant={
-                              tx.status === "paid_to_customer"
-                                ? "paid"
-                                : "pending"
-                            }
-                          >
-                            {tx.status === "paid_to_customer"
-                              ? "Paid"
-                              : "Pending"}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-xs">
-                          {tx.customerName ? (
-                            <>
-                              <p className="font-medium text-ink">
-                                {tx.customerName}
-                              </p>
-                              {tx.customerCnic && (
-                                <p className="tabular-nums text-ink-muted">
-                                  {formatCnic(tx.customerCnic)}
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-ink-muted">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {tx.status === "pending" && (
-                            <Button size="sm" onClick={() => setPayingTx(tx)}>
-                              Mark Paid
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
+            </Card>
+          ))}
         </div>
       )}
 
-      {isOwner && (
-        <CreateAccountModal
-          open={createAccountOpen}
-          onClose={() => setCreateAccountOpen(false)}
-          onCreated={() => void fetchAccounts()}
-        />
-      )}
+      {/* Side-by-side Daily Balance History */}
+      <Card className="overflow-hidden p-0">
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              Daily Balance History (Side-by-Side)
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Compare today&apos;s manual balances against previous days for
+              reconciliation.
+            </p>
+          </div>
 
-      <CreateTransactionModal
-        open={createTxOpen}
-        account={selectedAccount}
-        onClose={() => setCreateTxOpen(false)}
-        onCreated={() => void fetchTransactions()}
+          <div className="flex items-center gap-2">
+            {[7, 14, 30].map((d) => (
+              <Button
+                key={d}
+                size="sm"
+                variant={days === d ? "primary" : "secondary"}
+                onClick={() => setDays(d)}
+              >
+                {d}d
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {!history || history.rows.length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">
+            No balance history recorded yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-canvas text-xs font-medium uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="sticky left-0 z-10 bg-canvas px-4 py-3">
+                    Account
+                  </th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">
+                    Diff vs Prev
+                  </th>
+                  {history.dateKeys.map((key) => (
+                    <th
+                      key={key}
+                      className="px-4 py-3 text-right whitespace-nowrap"
+                    >
+                      {formatDateHeader(key)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {history.rows.map((row) => (
+                  <tr key={row.accountId} className="hover:bg-canvas/50">
+                    <td className="sticky left-0 z-10 bg-surface px-4 py-3 font-medium text-ink whitespace-nowrap">
+                      {row.name}
+                    </td>
+                    <td
+                      className={`px-4 py-3 text-right tabular-nums text-xs font-medium whitespace-nowrap ${
+                        row.diffFromPrevPaisa === null ||
+                        row.diffFromPrevPaisa === 0
+                          ? "text-ink-muted"
+                          : row.diffFromPrevPaisa > 0
+                            ? "text-status-paid"
+                            : "text-danger"
+                      }`}
+                    >
+                      {row.diffFromPrevPaisa === null
+                        ? "—"
+                        : row.diffFromPrevPaisa > 0
+                          ? `+${formatPkr(row.diffFromPrevPaisa)}`
+                          : formatPkr(row.diffFromPrevPaisa)}
+                    </td>
+                    {history.dateKeys.map((key) => {
+                      const val = row.balances[key];
+                      return (
+                        <td
+                          key={key}
+                          className="px-4 py-3 text-right tabular-nums text-ink whitespace-nowrap"
+                        >
+                          {val !== null ? formatPkr(val) : "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t border-border bg-canvas font-semibold">
+                <tr>
+                  <td className="sticky left-0 z-10 bg-canvas px-4 py-3 text-ink">
+                    Total (recorded)
+                  </td>
+                  <td className="px-4 py-3 text-right text-ink-muted">—</td>
+                  {history.dateKeys.map((key) => (
+                    <td
+                      key={key}
+                      className="px-4 py-3 text-right tabular-nums text-ink whitespace-nowrap"
+                    >
+                      {formatPkr(history.totalsByDate[key] ?? 0)}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <CreateAccountModal
+        open={accountModalOpen}
+        account={editingAccount}
+        onClose={() => {
+          setAccountModalOpen(false);
+          setEditingAccount(null);
+        }}
+        onSaved={() => void fetchData()}
       />
 
-      <MarkPaidModal
-        open={Boolean(payingTx)}
-        accountId={selectedAccountId}
-        transaction={payingTx}
-        onClose={() => setPayingTx(null)}
-        onPaid={() => void fetchTransactions()}
+      <UpdateDailyBalanceModal
+        open={Boolean(balanceAccount)}
+        account={balanceAccount}
+        onClose={() => setBalanceAccount(null)}
+        onSaved={() => void fetchData()}
       />
     </div>
   );

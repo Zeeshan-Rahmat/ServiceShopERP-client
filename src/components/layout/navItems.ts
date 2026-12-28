@@ -13,7 +13,8 @@ export const NAV_ITEMS: NavItem[] = [
   { path: PATHS.applications, label: "Service Register" },
   { path: PATHS.loans, label: "Loan Register" },
   { path: PATHS.ledger, label: "Income & Expenses" },
-  { path: PATHS.accounts, label: "Accounts & Handover" },
+  { path: PATHS.accounts, label: "Accounts" },
+  { path: PATHS.handovers, label: "Handovers" },
   { path: PATHS.reports, label: "Reports", ownerOnly: true },
   { path: PATHS.employees, label: "Employees", ownerOnly: true },
 ];
