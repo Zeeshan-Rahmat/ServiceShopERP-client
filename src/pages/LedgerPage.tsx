@@ -36,6 +36,8 @@ export function LedgerPage() {
 
   const [incomeModalOpen, setIncomeModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [editingIncome, setEditingIncome] = useState<IncomeEntry | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   const fetchLedger = useCallback(async () => {
     setLoading(true);
@@ -154,10 +156,23 @@ export function LedgerPage() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setExpenseModalOpen(true)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setEditingExpense(null);
+              setExpenseModalOpen(true);
+            }}
+          >
             + Add Expense
           </Button>
-          <Button onClick={() => setIncomeModalOpen(true)}>+ Add Income</Button>
+          <Button
+            onClick={() => {
+              setEditingIncome(null);
+              setIncomeModalOpen(true);
+            }}
+          >
+            + Add Income
+          </Button>
         </div>
       </div>
 
@@ -209,6 +224,7 @@ export function LedgerPage() {
                     <th className="px-4 py-3">Description</th>
                     <th className="px-4 py-3">Account</th>
                     <th className="px-4 py-3 text-right">Amount</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -240,6 +256,18 @@ export function LedgerPage() {
                       <td className="px-4 py-3 text-right tabular-nums font-medium text-status-paid whitespace-nowrap">
                         {formatPkr(item.amountPaisa)}
                       </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setEditingIncome(item);
+                            setIncomeModalOpen(true);
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -260,6 +288,7 @@ export function LedgerPage() {
                   <th className="px-4 py-3">Description</th>
                   <th className="px-4 py-3">Account</th>
                   <th className="px-4 py-3 text-right">Amount</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -278,6 +307,18 @@ export function LedgerPage() {
                     <td className="px-4 py-3 text-right tabular-nums font-medium text-danger whitespace-nowrap">
                       {formatPkr(item.amountPaisa)}
                     </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setEditingExpense(item);
+                          setExpenseModalOpen(true);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -288,13 +329,21 @@ export function LedgerPage() {
 
       <AddIncomeModal
         open={incomeModalOpen}
-        onClose={() => setIncomeModalOpen(false)}
-        onCreated={() => void fetchLedger()}
+        entry={editingIncome}
+        onClose={() => {
+          setIncomeModalOpen(false);
+          setEditingIncome(null);
+        }}
+        onSaved={() => void fetchLedger()}
       />
       <AddExpenseModal
         open={expenseModalOpen}
-        onClose={() => setExpenseModalOpen(false)}
-        onCreated={() => void fetchLedger()}
+        expense={editingExpense}
+        onClose={() => {
+          setExpenseModalOpen(false);
+          setEditingExpense(null);
+        }}
+        onSaved={() => void fetchLedger()}
       />
     </div>
   );

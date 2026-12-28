@@ -1,6 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
-import { Card } from "../components/ui";
 import { PATHS } from "../constants/paths";
 import { useAuth } from "../context/AuthContext";
 import { CustomersPage } from "../pages/CustomersPage";
@@ -12,15 +11,8 @@ import { LoansPage } from "../pages/LoansPage";
 import { LedgerPage } from "../pages/LedgerPage";
 import { AccountsPage } from "../pages/AccountsPage";
 import { EmployeesPage } from "../pages/EmployeesPage";
-
-function ComingSoon({ title }: { title: string }) {
-  return (
-    <Card>
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
-      <p className="mt-1 text-sm text-ink-muted">Module UI coming next.</p>
-    </Card>
-  );
-}
+import { ReportsPage } from "../pages/ReportsPage";
+import { DashboardPage } from "../pages/DashboardPage";
 
 function PublicOnlyLogin() {
   const { user, loading } = useAuth();
@@ -48,10 +40,7 @@ export function AppRouter() {
             </ProtectedRoute>
           }
         >
-          <Route
-            path={PATHS.dashboard}
-            element={<ComingSoon title="Dashboard" />}
-          />
+          <Route path={PATHS.dashboard} element={<DashboardPage />} />
           <Route path={PATHS.customers} element={<CustomersPage />} />
           <Route path={PATHS.serviceTypes} element={<ServiceTypesPage />} />
           <Route path={PATHS.applications} element={<ApplicationsPage />} />
@@ -64,7 +53,7 @@ export function AppRouter() {
             path={PATHS.reports}
             element={
               <ProtectedRoute ownerOnly>
-                <ComingSoon title="Reports" />
+                <ReportsPage />
               </ProtectedRoute>
             }
           />

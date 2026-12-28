@@ -1,23 +1,28 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch, ApiError } from "../../lib/api";
 import type { Account, AccountsResponse } from "../../types/account";
-import type { IncomeSource } from "../../types/ledger";
+import type { IncomeEntry, IncomeSource } from "../../types/ledger";
 import { pkrInputToPaisa } from "../../utils/money";
 import { Button, ErrorAlert, Input, Modal } from "../ui";
 
 interface AddIncomeModalProps {
   open: boolean;
+  entry?: IncomeEntry | null;
   onClose: () => void;
-  onCreated: () => void;
+  onSaved: () => void;
 }
 
 const todayInputValue = (): string => new Date().toISOString().slice(0, 10);
+const paisaToInput = (paisa: number): string =>
+  paisa % 100 === 0 ? String(paisa / 100) : (paisa / 100).toFixed(2);
 
 export function AddIncomeModal({
   open,
+  entry,
   onClose,
-  onCreated,
+  onSaved,
 }: AddIncomeModalProps) {
+  const isEditing = Boolean(entry);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [source, setSource] = useState<IncomeSource>("commission");
   const [description, setDescription] = useState("");
@@ -31,16 +36,29 @@ export function AddIncomeModal({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setSource("commission");
-    setDescription("");
-    setAmount("");
-    setAccountId("");
-    setDate(todayInputValue());
+
+    if (entry) {
+      setSource(entry.source);
+      setDescription(entry.description);
+      setAmount(paisaToInput(entry.amountPaisa));
+      setAccountId(entry.account?._id ?? "");
+      setDate(
+        entry.date
+          ? new Date(entry.date).toISOString().slice(0, 10)
+          : todayInputValue(),
+      );
+    } else {
+      setSource("commission");
+      setDescription("");
+      setAmount("");
+      setAccountId("");
+      setDate(todayInputValue());
+    }
 
     apiFetch<AccountsResponse>("/api/accounts")
       .then((res) => setAccounts(res.accounts.filter((a) => a.isActive)))
       .catch(() => setAccounts([]));
-  }, [open]);
+  }, [open, entry]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,21 +72,28 @@ export function AddIncomeModal({
 
     setSubmitting(true);
     try {
-      await apiFetch("/api/ledger/income", {
-        method: "POST",
-        body: JSON.stringify({
-          source,
-          description: description.trim(),
-          amountPaisa,
-          accountId: accountId || undefined,
-          date: date || undefined,
-        }),
-      });
-      onCreated();
+      await apiFetch(
+        isEditing ? `/api/ledger/income/${entry!._id}` : "/api/ledger/income",
+        {
+          method: isEditing ? "PATCH" : "POST",
+          body: JSON.stringify({
+            source,
+            description: description.trim(),
+            amountPaisa,
+            accountId: isEditing ? accountId : accountId || undefined,
+            date: date || undefined,
+          }),
+        },
+      );
+      onSaved();
       onClose();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Could not record income.",
+        err instanceof ApiError
+          ? err.message
+          : isEditing
+            ? "Could not update income."
+            : "Could not record income.",
       );
     } finally {
       setSubmitting(false);
@@ -76,7 +101,11 @@ export function AddIncomeModal({
   };
 
   return (
-    <Modal open={open} title="Add Income Entry" onClose={onClose}>
+    <Modal
+      open={open}
+      title={isEditing ? "Edit Income Entry" : "Add Income Entry"}
+      onClose={onClose}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
@@ -160,7 +189,7 @@ export function AddIncomeModal({
             Cancel
           </Button>
           <Button type="submit" loading={submitting}>
-            Save income
+            {isEditing ? "Save changes" : "Save income"}
           </Button>
         </div>
       </form>

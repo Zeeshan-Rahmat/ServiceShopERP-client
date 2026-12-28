@@ -1,22 +1,28 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch, ApiError } from "../../lib/api";
 import type { Account, AccountsResponse } from "../../types/account";
+import type { Expense } from "../../types/ledger";
 import { pkrInputToPaisa } from "../../utils/money";
 import { Button, ErrorAlert, Input, Modal } from "../ui";
 
 interface AddExpenseModalProps {
   open: boolean;
+  expense?: Expense | null;
   onClose: () => void;
-  onCreated: () => void;
+  onSaved: () => void;
 }
 
 const todayInputValue = (): string => new Date().toISOString().slice(0, 10);
+const paisaToInput = (paisa: number): string =>
+  paisa % 100 === 0 ? String(paisa / 100) : (paisa / 100).toFixed(2);
 
 export function AddExpenseModal({
   open,
+  expense,
   onClose,
-  onCreated,
+  onSaved,
 }: AddExpenseModalProps) {
+  const isEditing = Boolean(expense);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -30,16 +36,29 @@ export function AddExpenseModal({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setCategory("");
-    setDescription("");
-    setAmount("");
-    setAccountId("");
-    setDate(todayInputValue());
+
+    if (expense) {
+      setCategory(expense.category);
+      setDescription(expense.description);
+      setAmount(paisaToInput(expense.amountPaisa));
+      setAccountId(expense.account?._id ?? "");
+      setDate(
+        expense.date
+          ? new Date(expense.date).toISOString().slice(0, 10)
+          : todayInputValue(),
+      );
+    } else {
+      setCategory("");
+      setDescription("");
+      setAmount("");
+      setAccountId("");
+      setDate(todayInputValue());
+    }
 
     apiFetch<AccountsResponse>("/api/accounts")
       .then((res) => setAccounts(res.accounts.filter((a) => a.isActive)))
       .catch(() => setAccounts([]));
-  }, [open]);
+  }, [open, expense]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -53,21 +72,30 @@ export function AddExpenseModal({
 
     setSubmitting(true);
     try {
-      await apiFetch("/api/ledger/expenses", {
-        method: "POST",
-        body: JSON.stringify({
-          category: category.trim(),
-          description: description.trim(),
-          amountPaisa,
-          accountId: accountId || undefined,
-          date: date || undefined,
-        }),
-      });
-      onCreated();
+      await apiFetch(
+        isEditing
+          ? `/api/ledger/expenses/${expense!._id}`
+          : "/api/ledger/expenses",
+        {
+          method: isEditing ? "PATCH" : "POST",
+          body: JSON.stringify({
+            category: category.trim(),
+            description: description.trim(),
+            amountPaisa,
+            accountId: isEditing ? accountId : accountId || undefined,
+            date: date || undefined,
+          }),
+        },
+      );
+      onSaved();
       onClose();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Could not record expense.",
+        err instanceof ApiError
+          ? err.message
+          : isEditing
+            ? "Could not update expense."
+            : "Could not record expense.",
       );
     } finally {
       setSubmitting(false);
@@ -75,7 +103,11 @@ export function AddExpenseModal({
   };
 
   return (
-    <Modal open={open} title="Add Expense" onClose={onClose}>
+    <Modal
+      open={open}
+      title={isEditing ? "Edit Expense" : "Add Expense"}
+      onClose={onClose}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorAlert message={error} onDismiss={() => setError(null)} />
 
@@ -144,7 +176,7 @@ export function AddExpenseModal({
             Cancel
           </Button>
           <Button type="submit" loading={submitting}>
-            Save expense
+            {isEditing ? "Save changes" : "Save expense"}
           </Button>
         </div>
       </form>
