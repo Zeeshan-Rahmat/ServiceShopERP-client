@@ -7,6 +7,7 @@ import type {
 } from "../../types/customer";
 import { formatCnic, isValidCnic, normalizeCnic } from "../../utils/cnic";
 import { Button, ErrorAlert, Input, Modal } from "../ui";
+import { formatPhone, isValidPhone, normalizePhone } from "../../utils/phone";
 
 interface CustomerFormModalProps {
   open: boolean;
@@ -52,11 +53,16 @@ export function CustomerFormModal({
       return;
     }
 
+    if (!isValidPhone(phone)) {
+      setError("Phone number must be exactly 11 digits.");
+      return;
+    }
+
     const payload: CustomerPayload = {
       name: name.trim(),
       fatherName: fatherName.trim(),
       cnic: normalizeCnic(cnic),
-      phone: phone.trim(),
+      phone: normalizePhone(phone),
       email: email.trim() || undefined,
       address: address.trim() || undefined,
     };
@@ -124,9 +130,10 @@ export function CustomerFormModal({
           <Input
             label="Phone"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="03001234567"
-            maxLength={20}
+            onChange={(e) => setPhone(formatPhone(e.target.value))}
+            placeholder="0300-1234567"
+            inputMode="numeric"
+            hint="11 digits (dash added automatically)"
             required
           />
         </div>
