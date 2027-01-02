@@ -129,7 +129,7 @@ export function CustomersPage() {
                 <thead className="border-b border-border bg-canvas text-xs font-medium uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Father Name</th>
+                    <th className="px-4 py-3">Father / Husband Name</th>
                     <th className="px-4 py-3">CNIC</th>
                     <th className="px-4 py-3">Phone</th>
                     <th className="px-4 py-3 text-right">Action</th>
@@ -184,7 +184,9 @@ export function CustomersPage() {
                     <p className="truncate text-sm font-semibold text-ink">
                       {c.name}
                     </p>
-                    <p className="text-xs text-ink-muted">S/O {c.fatherName}</p>
+                    <p className="text-xs text-ink-muted">
+                      S/O or W/O {c.fatherName}
+                    </p>
                     <p className="tabular-nums text-xs text-ink">
                       {formatCnic(c.cnic)}
                     </p>

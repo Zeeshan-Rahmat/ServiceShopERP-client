@@ -108,7 +108,7 @@ export function CustomerFormModal({
             required
           />
           <Input
-            label="Father Name"
+            label="Father / Husband Name"
             value={fatherName}
             onChange={(e) => setFatherName(e.target.value)}
             placeholder="Muhammad Khan"

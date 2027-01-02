@@ -39,6 +39,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --canvas: #0d1214;
   --surface: #171f23;
   --border: #2a373d;
@@ -85,4 +86,9 @@ select:-webkit-autofill {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
 }

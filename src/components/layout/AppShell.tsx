@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ThemeToggle } from "../ui";
-import { NAV_ITEMS } from "./navItems";
+import { NAV_ITEMS, NAV_SECTIONS } from "./navItems";
 import { UserMenu } from "./UserMenu";
 
 export function AppShell() {
@@ -10,7 +10,6 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
 
-  const visibleItems = NAV_ITEMS.filter((item) => !item.ownerOnly || isOwner);
   const currentTitle =
     NAV_ITEMS.find((item) => item.path === pathname)?.label ?? "Dashboard";
 
@@ -23,23 +22,37 @@ export function AppShell() {
         <span className="font-semibold text-ink">Service Shop ERP</span>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
-        {visibleItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) =>
-              `flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
-                isActive
-                  ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-blue-300"
-                  : "text-ink-muted hover:bg-canvas hover:text-ink"
-              }`
-            }
-          >
-            {item.label}
-          </NavLink>
-        ))}
+      <nav className="flex-1 space-y-5 overflow-y-auto p-3" aria-label="Main">
+        {NAV_SECTIONS.map((section) => {
+          const sectionItems = section.items.filter(
+            (item) => !item.ownerOnly || isOwner,
+          );
+          if (sectionItems.length === 0) return null;
+
+          return (
+            <div key={section.title} className="space-y-1">
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                {section.title}
+              </p>
+              {sectionItems.map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-blue-300"
+                        : "text-ink-muted hover:bg-canvas hover:text-ink"
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
       </nav>
 
       <div className="border-t border-border p-4">
